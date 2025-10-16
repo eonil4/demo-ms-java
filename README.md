@@ -1,13 +1,17 @@
-# Demo Microservice
+# Demo Microservice - Cost Tracker API
 
-A simple Spring Boot microservice application with Swagger documentation and health endpoints.
+A Spring Boot microservice application with expense tracking REST API, Swagger documentation, and health endpoints.
 
 ## Features
 
 - **Spring Boot 3.2.0** with Java 17
+- **Expense Tracking REST API** with full CRUD operations
+- **H2 Database** for data persistence (development)
+- **JPA/Hibernate** for data access
 - **Swagger/OpenAPI 3** documentation
 - **Health endpoints** for monitoring
 - **Actuator** for application metrics and monitoring
+- **CORS support** for frontend integration
 - **RESTful API** design
 
 ## Prerequisites
@@ -39,6 +43,25 @@ The application will start on `http://localhost:8080`
 
 ## API Endpoints
 
+### Expense Management Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/v1/expenses` | GET | Get all expenses |
+| `/api/v1/expenses/{id}` | GET | Get expense by ID |
+| `/api/v1/expenses` | POST | Create new expense |
+| `/api/v1/expenses/{id}` | PUT | Update expense |
+| `/api/v1/expenses/{id}` | DELETE | Delete expense |
+| `/api/v1/expenses/user/{user}` | GET | Get expenses by user |
+| `/api/v1/expenses/client/{clientName}` | GET | Get expenses by client |
+| `/api/v1/expenses/project/{projectName}` | GET | Get expenses by project |
+| `/api/v1/expenses/billable` | GET | Get billable expenses |
+| `/api/v1/expenses/non-billable` | GET | Get non-billable expenses |
+| `/api/v1/expenses/date-range` | GET | Get expenses by date range |
+| `/api/v1/expenses/search` | GET | Search expenses |
+| `/api/v1/expenses/tag/{tag}` | GET | Get expenses by tag |
+| `/api/v1/expenses/user/{user}/stats` | GET | Get user expense statistics |
+
 ### Health Endpoints
 
 | Endpoint | Method | Description |
@@ -61,6 +84,7 @@ The application will start on `http://localhost:8080`
 |----------|-------------|
 | `/swagger-ui.html` | Swagger UI interface |
 | `/api-docs` | OpenAPI JSON specification |
+| `/h2-console` | H2 Database Console (JDBC URL: jdbc:h2:mem:expensedb) |
 
 ## Example API Calls
 
@@ -80,16 +104,61 @@ Response:
 }
 ```
 
-### Readiness Check
+### Create New Expense
 
 ```bash
-curl -X GET http://localhost:8080/api/v1/health/ready
+curl -X POST http://localhost:8080/api/v1/expenses \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user": "john.doe",
+    "clientName": "Acme Corp",
+    "projectName": "Website Redesign",
+    "name": "Domain Registration",
+    "price": 15.99,
+    "quantity": 1,
+    "billable": true,
+    "payType": "Credit Card",
+    "details": "Annual domain registration",
+    "tags": "domain,hosting",
+    "date": "2024-01-15"
+  }'
 ```
 
-### Liveness Check
+### Get All Expenses
 
 ```bash
-curl -X GET http://localhost:8080/api/v1/health/live
+curl -X GET http://localhost:8080/api/v1/expenses
+```
+
+### Get Expenses by User
+
+```bash
+curl -X GET http://localhost:8080/api/v1/expenses/user/john.doe
+```
+
+### Search Expenses
+
+```bash
+curl -X GET "http://localhost:8080/api/v1/expenses/search?q=domain"
+```
+
+### Get User Statistics
+
+```bash
+curl -X GET http://localhost:8080/api/v1/expenses/user/john.doe/stats
+```
+
+Response:
+```json
+{
+  "user": "john.doe",
+  "totalExpenses": 5,
+  "billableExpenses": 4,
+  "nonBillableExpenses": 1,
+  "totalAmount": 125.47,
+  "billableAmount": 112.97,
+  "nonBillableAmount": 12.50
+}
 ```
 
 ## Project Structure
@@ -103,8 +172,18 @@ demo-ms-java/
 │   │   │       └── demo/
 │   │   │           └── microservice/
 │   │   │               ├── DemoMicroserviceApplication.java
-│   │   │               └── controller/
-│   │   │                   └── HealthController.java
+│   │   │               ├── config/
+│   │   │               │   ├── CorsConfig.java
+│   │   │               │   └── DataInitializer.java
+│   │   │               ├── controller/
+│   │   │               │   ├── HealthController.java
+│   │   │               │   └── ExpenseController.java
+│   │   │               ├── model/
+│   │   │               │   └── Expense.java
+│   │   │               ├── repository/
+│   │   │               │   └── ExpenseRepository.java
+│   │   │               └── service/
+│   │   │                   └── ExpenseService.java
 │   │   └── resources/
 │   │       └── application.properties
 │   └── test/
@@ -113,7 +192,8 @@ demo-ms-java/
 │               └── demo/
 │                   └── microservice/
 ├── pom.xml
-└── README.md
+├── README.md
+└── FRONTEND_INTEGRATION.md
 ```
 
 ## Configuration
@@ -121,8 +201,11 @@ demo-ms-java/
 The application configuration is located in `src/main/resources/application.properties`:
 
 - **Server Port**: 8080
+- **Database**: H2 in-memory database (jdbc:h2:mem:expensedb)
+- **H2 Console**: Available at `/h2-console`
 - **Swagger UI**: Available at `/swagger-ui.html`
 - **Actuator**: Health, info, and metrics endpoints enabled
+- **CORS**: Enabled for all origins
 - **Logging**: Configured for INFO level
 
 ## Development
